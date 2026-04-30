@@ -1,0 +1,1127 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tojmahal — Café & Restaurant</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,700&family=DM+Sans:wght@300;400;500;600&family=Abril+Fatface&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+    <style>
+        
+        :root {
+            --amber:    #C8864A;
+            --amber-lt: #E8B07A;
+            --amber-dk: #A0622A;
+            --warm:     #F5EDE0;
+            --bg:       #EDE4D6;
+            --dark:     #1C1208;
+            --glass:    rgba(255,255,255,0.22);
+            --glass2:   rgba(255,255,255,0.12);
+            --blur:     blur(18px);
+            --shadow:   0 20px 60px rgba(100,50,10,0.18);
+        }
+        *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+        html { scroll-behavior:smooth; }
+        body {
+            font-family:'DM Sans',sans-serif;
+            background: var(--bg);
+            color: var(--dark);
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+        a { text-decoration:none; color:inherit; }
+
+        .bg-blob { position:fixed; border-radius:50%; filter:blur(90px); pointer-events:none; z-index:0; }
+        .blob1 { width:600px;height:600px; top:-150px;right:-150px; background:radial-gradient(circle,rgba(200,134,74,0.35),transparent 70%); }
+        .blob2 { width:500px;height:500px; bottom:-100px;left:-100px; background:radial-gradient(circle,rgba(232,176,122,0.28),transparent 70%); }
+        .blob3 { width:400px;height:400px; top:40%;left:30%; background:radial-gradient(circle,rgba(160,98,42,0.18),transparent 70%); }
+
+        header {
+            position:sticky; top:0; z-index:1000;
+            padding:0 5%;
+            backdrop-filter: var(--blur);
+            -webkit-backdrop-filter: var(--blur);
+            background: rgba(237,228,214,0.7);
+            border-bottom: 1px solid rgba(200,134,74,0.2);
+        }
+        .header-inner { max-width:1200px; margin:0 auto; display:flex; align-items:center; justify-content:space-between; height:72px; }
+        .logo-wrap { display:flex; align-items:center; gap:12px; }
+        .logo-circle { width:44px; height:44px; border-radius:50%; background:linear-gradient(135deg,var(--amber),var(--amber-lt)); display:flex; align-items:center; justify-content:center; font-family:'Abril Fatface',serif; color:#fff; font-size:1.1rem; box-shadow:0 4px 16px rgba(200,134,74,0.4); }
+        .logo-text { font-family:'Playfair Display',serif; font-size:1.3rem; color:var(--dark); }
+        .logo-text small { display:block; font-family:'DM Sans',sans-serif; font-size:0.58rem; letter-spacing:0.2em; text-transform:uppercase; color:var(--amber-dk); font-weight:500; }
+        nav { display:flex; gap:8px; }
+        .nav-link { font-size:0.75rem; font-weight:600; letter-spacing:0.1em; text-transform:uppercase; color:rgba(28,18,8,0.65); padding:8px 16px; border-radius:100px; transition:all 0.3s; }
+        .nav-link:hover, .nav-link.active { background:var(--amber); color:#fff; }
+        .mobile-btn { display:none; background:none; border:none; font-size:1.3rem; color:var(--dark); cursor:pointer; }
+
+        .hero { position:relative; z-index:1; min-height:100vh; display:flex; align-items:center; padding:0 5%; overflow:visible; }
+        .hero-left { flex:1; max-width:520px; animation:fadeUp 0.9s ease both; }
+        @keyframes fadeUp { from{opacity:0;transform:translateY(40px)} to{opacity:1;transform:translateY(0)} }
+        .hero-tag { display:inline-flex; align-items:center; gap:8px; background:var(--glass); backdrop-filter:var(--blur); border:1px solid rgba(200,134,74,0.3); border-radius:100px; padding:6px 18px; font-size:0.7rem; font-weight:600; letter-spacing:0.15em; text-transform:uppercase; color:var(--amber-dk); margin-bottom:28px; }
+        .hero-tag::before { content:'◆'; font-size:0.5rem; }
+        .hero h1 { font-family:'Abril Fatface',serif; font-size:clamp(2.8rem,6vw,5.2rem); line-height:1.05; color:var(--dark); margin-bottom:20px; }
+        .hero h1 em { font-family:'Playfair Display',serif; font-style:italic; color:var(--amber); }
+        .hero-sub { font-size:1rem; line-height:1.75; color:rgba(28,18,8,0.6); max-width:400px; margin-bottom:36px; }
+        .hero-btns { display:flex; gap:14px; flex-wrap:wrap; }
+        .btn-primary { display:inline-flex; align-items:center; gap:8px; padding:14px 32px; border-radius:100px; background:linear-gradient(135deg,var(--amber),var(--amber-lt)); color:#fff; font-weight:600; font-size:0.82rem; letter-spacing:0.05em; box-shadow:0 8px 30px rgba(200,134,74,0.45); transition:all 0.3s; border:none; cursor:pointer; }
+        .btn-primary:hover { transform:translateY(-3px); box-shadow:0 14px 40px rgba(200,134,74,0.55); }
+        .btn-outline { display:inline-flex; align-items:center; gap:8px; padding:13px 32px; border-radius:100px; background:var(--glass); backdrop-filter:var(--blur); border:1.5px solid rgba(200,134,74,0.4); color:var(--amber-dk); font-weight:600; font-size:0.82rem; transition:all 0.3s; cursor:pointer; }
+        .btn-outline:hover { background:rgba(200,134,74,0.12); transform:translateY(-3px); }
+        .hero-right { flex:1; position:relative; height:580px; animation:fadeUp 0.9s 0.2s ease both; }
+        .hero-plate { position:absolute; width:360px; height:360px; border-radius:50%; object-fit:cover; top:50%; left:50%; transform:translate(-50%,-50%); box-shadow:0 30px 80px rgba(100,50,10,0.25); animation:float 6s ease-in-out infinite; }
+        @keyframes float { 0%,100%{transform:translate(-50%,-50%) translateY(0)} 50%{transform:translate(-50%,-50%) translateY(-20px)} }
+        .food-float { position:absolute; background:var(--glass); backdrop-filter:var(--blur); border:1px solid rgba(255,255,255,0.5); border-radius:20px; padding:12px 16px; display:flex; align-items:center; gap:12px; box-shadow:0 10px 40px rgba(100,50,10,0.15); min-width:160px; animation:float2 5s ease-in-out infinite; }
+        .food-float:nth-child(2){animation-delay:-2s} .food-float:nth-child(3){animation-delay:-4s}
+        @keyframes float2 { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-12px)} }
+        .ff1{top:12%;left:0} .ff2{bottom:18%;right:0} .ff3{top:55%;left:5%}
+        .food-float-img { width:52px; height:52px; border-radius:12px; object-fit:cover; }
+        .food-float-name { font-weight:700; font-size:0.82rem; color:var(--dark); }
+        .food-float-price { color:var(--amber); font-weight:600; font-size:0.78rem; }
+        .food-float-stars { color:#F5A623; font-size:0.65rem; }
+        .hero-stats { position:absolute; bottom:32px; left:50%; transform:translateX(-50%); display:flex; align-items:center; background:var(--glass); backdrop-filter:var(--blur); border:1px solid rgba(255,255,255,0.5); border-radius:100px; padding:16px 36px; box-shadow:var(--shadow); white-space:nowrap; animation:fadeUp 0.9s 0.4s ease both; z-index:2; }
+        .stat { text-align:center; padding:0 24px; }
+        .stat:not(:last-child) { border-right:1px solid rgba(200,134,74,0.2); }
+        .stat strong { display:block; font-family:'Playfair Display',serif; font-size:1.5rem; color:var(--amber); }
+        .stat span { font-size:0.62rem; letter-spacing:0.15em; text-transform:uppercase; color:rgba(28,18,8,0.5); font-weight:500; }
+
+        .section { padding:100px 5%; position:relative; z-index:1; }
+        .section-label { display:block; font-size:0.7rem; font-weight:700; letter-spacing:0.25em; text-transform:uppercase; color:var(--amber); margin-bottom:8px; text-align:center; }
+        .section-title { font-family:'Playfair Display',serif; font-size:clamp(2rem,4vw,3rem); text-align:center; color:var(--dark); margin-bottom:12px; }
+        .section-title em { font-style:italic; color:var(--amber); }
+        .divider { display:flex; align-items:center; justify-content:center; gap:12px; margin-bottom:56px; }
+        .divider::before,.divider::after { content:''; width:70px; height:1px; background:linear-gradient(90deg,transparent,var(--amber),transparent); }
+        .divider-dot { width:7px; height:7px; background:var(--amber); border-radius:50%; }
+
+        .catalog-bar { display:flex; gap:12px; flex-wrap:wrap; justify-content:center; margin-bottom:48px; }
+        .catalog-bar select, .catalog-bar input { padding:10px 20px; border-radius:100px; border:1.5px solid rgba(200,134,74,0.25); background:var(--glass); backdrop-filter:var(--blur); font-family:'DM Sans',sans-serif; font-size:0.8rem; color:var(--dark); outline:none; transition:all 0.3s; }
+        .catalog-bar select:focus, .catalog-bar input:focus { border-color:var(--amber); background:rgba(255,255,255,0.4); }
+        .catalog-bar input { min-width:220px; }
+        .catalog-bar .cart-pill { display:flex; align-items:center; gap:8px; padding:10px 22px; border-radius:100px; background:linear-gradient(135deg,var(--dark),#3D2A10); color:var(--amber-lt); font-size:0.78rem; font-weight:600; border:none; cursor:pointer; transition:all 0.3s; }
+        .catalog-bar .cart-pill:hover { transform:translateY(-2px); box-shadow:0 8px 24px rgba(28,18,8,0.3); }
+        .catalog-bar .btn-clear-sm { padding:10px 18px; border-radius:100px; background:var(--glass); border:1.5px solid rgba(200,134,74,0.2); color:rgba(28,18,8,0.5); font-size:0.78rem; cursor:pointer; transition:all 0.3s; }
+        .catalog-bar .btn-clear-sm:hover { border-color:#c0392b; color:#c0392b; }
+
+        .top-list { display:grid; grid-template-columns:repeat(3,1fr); gap:24px; margin-bottom:48px; }
+        .top-card { background:var(--glass); backdrop-filter:var(--blur); border:1px solid rgba(255,255,255,0.5); border-radius:24px; padding:20px; display:flex; flex-direction:column; gap:14px; box-shadow:0 10px 40px rgba(100,50,10,0.12); transition:all 0.35s; cursor:pointer; position:relative; overflow:hidden; }
+        .top-card::before { content:''; position:absolute; top:0;left:0;right:0; height:3px; background:linear-gradient(90deg,var(--amber),var(--amber-lt)); border-radius:3px 3px 0 0; opacity:0; transition:opacity 0.3s; }
+        .top-card:hover { transform:translateY(-8px); box-shadow:0 24px 60px rgba(100,50,10,0.2); }
+        .top-card:hover::before { opacity:1; }
+        .top-card-img-wrap { position:relative; text-align:center; }
+        .top-card img { width:140px; height:140px; border-radius:50%; object-fit:cover; margin:0 auto; box-shadow:0 12px 36px rgba(100,50,10,0.2); }
+        .tc-rating { position:absolute; bottom:4px; left:50%; transform:translateX(-50%); background:var(--glass); backdrop-filter:var(--blur); border:1px solid rgba(255,255,255,0.6); border-radius:100px; padding:3px 10px; font-size:0.72rem; font-weight:700; color:var(--dark); display:flex; align-items:center; gap:4px; white-space:nowrap; }
+        .tc-rating i { color:#F5A623; }
+        .tc-category { font-size:0.65rem; letter-spacing:0.18em; text-transform:uppercase; color:var(--amber); font-weight:700; }
+        .tc-name { font-family:'Playfair Display',serif; font-size:1.15rem; color:var(--dark); font-weight:700; line-height:1.2; }
+        .tc-desc { font-size:0.85rem; color:rgba(28,18,8,0.55); line-height:1.6; flex:1; }
+        .tc-bottom { display:flex; align-items:center; justify-content:space-between; }
+        .tc-price { font-family:'Playfair Display',serif; font-size:1.2rem; color:var(--amber-dk); font-weight:700; }
+        .add-btn { width:36px; height:36px; border-radius:50%; background:linear-gradient(135deg,var(--amber),var(--amber-lt)); border:none; color:#fff; font-size:1.2rem; cursor:pointer; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 16px rgba(200,134,74,0.4); transition:all 0.3s; }
+        .add-btn:hover { transform:scale(1.15) rotate(90deg); }
+
+        .menu-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:22px; }
+        .menu-card { background:var(--glass); backdrop-filter:var(--blur); border:1px solid rgba(255,255,255,0.5); border-radius:20px; overflow:hidden; box-shadow:0 8px 30px rgba(100,50,10,0.1); transition:all 0.35s; cursor:pointer; }
+        .menu-card:hover { transform:translateY(-6px); box-shadow:0 20px 50px rgba(100,50,10,0.18); }
+        .mc-img { width:100%; height:190px; object-fit:cover; transition:transform 0.5s; }
+        .menu-card:hover .mc-img { transform:scale(1.06); }
+        .mc-body { padding:18px 20px; }
+        .mc-cat { font-size:0.62rem; letter-spacing:0.18em; text-transform:uppercase; color:var(--amber); font-weight:700; margin-bottom:4px; }
+        .mc-name { font-family:'Playfair Display',serif; font-size:1.1rem; color:var(--dark); margin-bottom:6px; }
+        .mc-desc { font-size:0.83rem; color:rgba(28,18,8,0.5); line-height:1.6; margin-bottom:14px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+        .mc-bottom { display:flex; align-items:center; justify-content:space-between; }
+        .mc-price { font-family:'Playfair Display',serif; font-size:1.15rem; color:var(--amber-dk); font-weight:700; }
+        .mc-add { width:34px; height:34px; border-radius:50%; background:linear-gradient(135deg,var(--amber),var(--amber-lt)); border:none; color:#fff; font-size:1.1rem; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:all 0.3s; }
+        .mc-add:hover { transform:scale(1.15) rotate(90deg); }
+        .load-more-wrap { text-align:center; margin-top:40px; }
+
+        .feature-strip { position:relative; z-index:1; padding:60px 5%; background:linear-gradient(135deg,rgba(200,134,74,0.1),rgba(232,176,122,0.08)); border-top:1px solid rgba(200,134,74,0.15); border-bottom:1px solid rgba(200,134,74,0.15); }
+        .feature-grid { max-width:1000px; margin:0 auto; display:grid; grid-template-columns:repeat(4,1fr); gap:20px; }
+        .feature-item { text-align:center; padding:20px 10px; }
+        .feature-icon { width:56px; height:56px; border-radius:16px; background:var(--glass); backdrop-filter:var(--blur); border:1px solid rgba(200,134,74,0.3); display:flex; align-items:center; justify-content:center; font-size:1.3rem; color:var(--amber); margin:0 auto 14px; }
+        .feature-item h4 { font-family:'Playfair Display',serif; font-size:0.95rem; margin-bottom:4px; }
+        .feature-item p { font-size:0.78rem; color:rgba(28,18,8,0.5); }
+
+        .about-inner { max-width:1100px; margin:0 auto; display:grid; grid-template-columns:1fr 1fr; gap:80px; align-items:center; }
+        .about-img-wrap { position:relative; }
+        .about-img-wrap img { width:100%; border-radius:30px; object-fit:cover; aspect-ratio:4/3; box-shadow:0 30px 80px rgba(100,50,10,0.2); }
+        .about-img-badge { position:absolute; bottom:-20px; right:-20px; background:linear-gradient(135deg,var(--amber),var(--amber-lt)); border-radius:20px; padding:20px 24px; box-shadow:0 10px 40px rgba(200,134,74,0.4); color:#fff; text-align:center; }
+        .about-img-badge strong { display:block; font-family:'Playfair Display',serif; font-size:2rem; }
+        .about-img-badge span { font-size:0.7rem; letter-spacing:0.1em; text-transform:uppercase; opacity:0.85; }
+        .about-text-block p { font-size:1.05rem; line-height:1.9; color:rgba(28,18,8,0.65); margin-bottom:20px; padding-left:18px; border-left:3px solid var(--amber); }
+
+        .contact-inner { max-width:1100px; margin:0 auto; display:grid; grid-template-columns:1fr 1fr; gap:40px; }
+        .contact-card { background:var(--glass); backdrop-filter:var(--blur); border:1px solid rgba(255,255,255,0.5); border-radius:24px; padding:40px; box-shadow:0 10px 40px rgba(100,50,10,0.1); }
+        .contact-card h3 { font-family:'Playfair Display',serif; font-size:1.6rem; margin-bottom:28px; }
+        .contact-list { list-style:none; }
+        .contact-list li { display:flex; align-items:flex-start; gap:14px; padding:14px 0; border-bottom:1px solid rgba(200,134,74,0.1); }
+        .contact-list li:last-child { border-bottom:none; }
+        .ci-icon { width:40px; height:40px; border-radius:12px; background:linear-gradient(135deg,rgba(200,134,74,0.15),rgba(200,134,74,0.07)); border:1px solid rgba(200,134,74,0.2); display:flex; align-items:center; justify-content:center; color:var(--amber); flex-shrink:0; margin-top:2px; }
+        .ci-text { font-size:0.95rem; color:rgba(28,18,8,0.7); line-height:1.5; }
+        .map-wrap { border-radius:24px; overflow:hidden; height:100%; min-height:420px; box-shadow:0 10px 40px rgba(100,50,10,0.12); }
+        .map-wrap iframe { width:100%; height:100%; border:none; display:block; }
+
+        footer { background:var(--dark); color:rgba(255,255,255,0.7); padding:60px 5% 28px; position:relative; z-index:1; }
+        footer::before { content:''; position:absolute; top:0;left:0;right:0; height:3px; background:linear-gradient(90deg,var(--amber),var(--amber-lt),var(--amber)); }
+        .footer-inner { max-width:1100px; margin:0 auto; }
+        .footer-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:40px; margin-bottom:48px; }
+        .footer-block h4 { font-family:'Playfair Display',serif; color:var(--amber-lt); font-size:1.1rem; margin-bottom:16px; }
+        .footer-block p { font-size:0.88rem; line-height:1.8; opacity:0.65; }
+        .socials { display:flex; gap:10px; margin-top:12px; }
+        .socials a { width:38px; height:38px; border-radius:10px; background:rgba(200,134,74,0.12); border:1px solid rgba(200,134,74,0.2); display:flex; align-items:center; justify-content:center; color:var(--amber-lt); font-size:0.95rem; transition:all 0.3s; }
+        .socials a:hover { background:var(--amber); color:#fff; transform:translateY(-3px); }
+        .copyright { text-align:center; padding-top:24px; border-top:1px solid rgba(255,255,255,0.08); font-size:0.72rem; letter-spacing:0.1em; opacity:0.35; }
+
+        .cart-drawer { position:fixed; right:0;top:0; height:100vh; width:380px; background:rgba(245,237,224,0.97); backdrop-filter:blur(30px); border-left:1px solid rgba(200,134,74,0.2); box-shadow:-20px 0 60px rgba(100,50,10,0.18); transform:translateX(110%); transition:transform 0.4s cubic-bezier(0.25,0.8,0.25,1); z-index:10000; display:flex; flex-direction:column; }
+        .cart-drawer.active { transform:translateX(0); }
+        .cart-hd { padding:22px 24px; background:var(--dark); display:flex; align-items:center; justify-content:space-between; }
+        .cart-hd h3 { font-family:'Playfair Display',serif; color:var(--amber-lt); font-size:1.4rem; }
+        .close-drawer { width:36px;height:36px; border-radius:50%; background:rgba(200,134,74,0.15); border:1px solid rgba(200,134,74,0.3); color:var(--amber-lt); cursor:pointer; font-size:1.1rem; display:flex;align-items:center;justify-content:center; transition:all 0.3s; }
+        .close-drawer:hover { background:var(--amber); color:#fff; }
+        .cart-body { padding:16px; flex:1; overflow-y:auto; }
+        .cart-ft { padding:18px 24px; border-top:1px solid rgba(200,134,74,0.15); background:rgba(255,255,255,0.5); }
+        .cart-total { font-family:'Playfair Display',serif; font-size:1.15rem; text-align:center; padding:12px; background:rgba(200,134,74,0.1); border-radius:12px; margin-bottom:12px; }
+        .cart-total span { color:var(--amber-dk); }
+        .cart-acts { display:flex; gap:10px; }
+        .cart-item { display:flex;gap:12px;padding:12px 0;border-bottom:1px solid rgba(200,134,74,0.1);align-items:flex-start; }
+        .cart-item img { width:60px;height:60px;border-radius:12px;object-fit:cover;flex-shrink:0; }
+        .ci-body { flex:1;min-width:0; }
+        .ci-title { font-weight:700;font-size:0.88rem;color:var(--dark);margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+        .ci-price { font-size:0.8rem;font-weight:600;color:var(--amber-dk);margin-bottom:6px; }
+        .ci-controls { display:flex;gap:6px;align-items:center; }
+        .ci-qty { width:52px;padding:5px;border:1px solid rgba(200,134,74,0.25);border-radius:8px;text-align:center;font-size:0.85rem;background:rgba(255,255,255,0.6); }
+        .ci-remove { background:transparent;border:1px solid rgba(192,57,43,0.3);color:#c0392b;padding:5px 10px;border-radius:8px;font-size:0.7rem;cursor:pointer;transition:all 0.3s; }
+        .ci-remove:hover { background:#c0392b;color:#fff; }
+        .empty-cart { text-align:center;padding:4rem 1rem;color:rgba(28,18,8,0.4); }
+        .empty-cart i { font-size:2.5rem;color:var(--amber);opacity:0.4;margin-bottom:1rem;display:block; }
+
+        .modal-overlay { position:fixed;inset:0;background:rgba(28,18,8,0.6);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity 0.35s;z-index:10000;padding:20px; }
+        .modal-overlay.active { opacity:1;pointer-events:auto; }
+        .modal-box { background:rgba(245,237,224,0.98);backdrop-filter:blur(20px);border-radius:24px;width:100%;max-width:520px;max-height:90vh;overflow:auto;transform:translateY(30px) scale(0.96);opacity:0;transition:all 0.35s;box-shadow:0 30px 80px rgba(28,18,8,0.3); }
+        .modal-overlay.active .modal-box { transform:translateY(0) scale(1);opacity:1; }
+        .modal-box.sm { max-width:420px; }
+        .modal-hd { padding:20px 24px;background:var(--dark);border-radius:24px 24px 0 0;display:flex;align-items:center;justify-content:space-between; }
+        .modal-hd h2 { font-family:'Playfair Display',serif;color:var(--amber-lt);font-size:1.3rem; }
+        .modal-close { width:34px;height:34px;border-radius:50%;background:rgba(200,134,74,0.15);border:1px solid rgba(200,134,74,0.3);color:var(--amber-lt);font-size:1.1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.3s; }
+        .modal-close:hover { background:var(--amber);color:#fff; }
+        .modal-bd { padding:24px; }
+        .pd-img { width:100%;height:250px;object-fit:cover;border-radius:16px;margin-bottom:18px; }
+        .pd-price { font-family:'Playfair Display',serif;font-size:1.4rem;color:var(--amber-dk);font-weight:700;margin-bottom:10px; }
+        .pd-actions { display:flex;gap:12px;align-items:center;margin-top:20px; }
+        .qty-wrap { display:flex;align-items:center;gap:8px;background:rgba(255,255,255,0.6);border:1px solid rgba(200,134,74,0.25);border-radius:12px;padding:6px 10px; }
+        .qty-btn { width:32px;height:32px;border-radius:8px;border:1px solid rgba(200,134,74,0.3);background:transparent;color:var(--amber);font-size:1.1rem;cursor:pointer;transition:all 0.3s; }
+        .qty-btn:hover { background:var(--amber);color:#fff;border-color:transparent; }
+        .qty-input { width:50px;text-align:center;border:none;background:transparent;font-size:1rem;font-weight:700;color:var(--dark); }
+
+        .form-row { display:flex;flex-direction:column;margin-bottom:16px; }
+        .form-row label { font-size:0.72rem;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:rgba(28,18,8,0.6);margin-bottom:6px; }
+        .form-row input, .form-row textarea { padding:12px 16px;border:1.5px solid rgba(200,134,74,0.2);border-radius:12px;background:rgba(255,255,255,0.6);font-family:'DM Sans',sans-serif;font-size:0.95rem;color:var(--dark);outline:none;transition:all 0.3s; }
+        .form-row input:focus, .form-row textarea:focus { border-color:var(--amber);background:rgba(255,255,255,0.9);box-shadow:0 0 0 3px rgba(200,134,74,0.1); }
+        .form-row textarea { min-height:90px;resize:vertical; }
+        .error-text { color:#c0392b;font-size:0.75rem;margin-top:4px; }
+        .order-confirm { padding:16px;background:rgba(39,174,96,0.1);border:1px solid rgba(39,174,96,0.3);border-radius:12px;margin-top:14px;text-align:center; }
+        .order-confirm i { color:#27ae60;font-size:2rem;margin-bottom:8px;display:block; }
+        .order-confirm h3 { font-family:'Playfair Display',serif;font-size:1rem;color:var(--dark);margin-bottom:4px; }
+        .order-confirm p { font-size:0.85rem;color:rgba(28,18,8,0.6); }
+
+        /* ── MAP PICKER ── */
+        .map-modal-overlay { position:fixed;inset:0;background:rgba(28,18,8,0.65);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity 0.3s;z-index:20000;padding:16px; }
+        .map-modal-overlay.active { opacity:1;pointer-events:auto; }
+        .map-modal-box { background:rgba(245,237,224,0.99);border-radius:24px;width:100%;max-width:680px;max-height:90vh;overflow:hidden;transform:translateY(30px) scale(0.96);opacity:0;transition:all 0.35s;box-shadow:0 30px 80px rgba(28,18,8,0.35);display:flex;flex-direction:column; }
+        .map-modal-overlay.active .map-modal-box { transform:translateY(0) scale(1);opacity:1; }
+        .map-modal-hd { padding:18px 22px;background:var(--dark);display:flex;align-items:center;justify-content:space-between;flex-shrink:0; }
+        .map-modal-hd h3 { font-family:'Playfair Display',serif;color:var(--amber-lt);font-size:1.2rem; }
+        .map-search-row { padding:12px 16px;background:rgba(237,228,214,0.95);border-bottom:1px solid rgba(200,134,74,0.15);display:flex;gap:8px;flex-shrink:0; }
+        .map-search-input { flex:1;padding:10px 16px;border:1.5px solid rgba(200,134,74,0.25);border-radius:12px;background:rgba(255,255,255,0.8);font-family:'DM Sans',sans-serif;font-size:0.88rem;color:var(--dark);outline:none;transition:all 0.3s; }
+        .map-search-input:focus { border-color:var(--amber);box-shadow:0 0 0 3px rgba(200,134,74,0.1); }
+        .map-search-btn { padding:10px 18px;border-radius:12px;background:linear-gradient(135deg,var(--amber),var(--amber-lt));border:none;color:#fff;font-size:0.82rem;font-weight:600;cursor:pointer;white-space:nowrap;transition:all 0.3s; }
+        .map-search-btn:hover { transform:translateY(-1px);box-shadow:0 4px 16px rgba(200,134,74,0.4); }
+        #mapContainer { height:380px;flex-shrink:0; }
+        .map-hint { padding:10px 16px;background:rgba(200,134,74,0.08);border-top:1px solid rgba(200,134,74,0.12);font-size:0.78rem;color:rgba(28,18,8,0.55);text-align:center;flex-shrink:0; }
+        .map-hint i { color:var(--amber);margin-right:4px; }
+        .map-selected-info { padding:12px 16px;background:rgba(255,255,255,0.6);border-top:1px solid rgba(200,134,74,0.15);display:flex;align-items:center;gap:10px;flex-shrink:0; }
+        .map-selected-addr { flex:1;font-size:0.85rem;color:var(--dark);font-weight:500; }
+        .map-selected-addr span { display:block;font-size:0.72rem;color:rgba(28,18,8,0.45);font-weight:400;margin-top:2px; }
+        .map-confirm-btn { padding:10px 22px;border-radius:12px;background:linear-gradient(135deg,var(--amber),var(--amber-lt));border:none;color:#fff;font-weight:600;font-size:0.82rem;cursor:pointer;transition:all 0.3s;white-space:nowrap; }
+        .map-confirm-btn:hover { transform:translateY(-1px);box-shadow:0 4px 16px rgba(200,134,74,0.4); }
+        .map-confirm-btn:disabled { opacity:0.45;cursor:not-allowed;transform:none;box-shadow:none; }
+        .addr-input-wrap { position:relative; }
+        .addr-map-btn { position:absolute;right:10px;top:50%;transform:translateY(-50%);padding:15px 20px;border-radius:8px;background:linear-gradient(135deg,var(--amber),var(--amber-lt));border:none;color:#fff;font-size:0.72rem;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:5px;transition:all 0.3s; }
+        .addr-map-btn:hover { box-shadow:0 3px 12px rgba(200,134,74,0.4); }
+        .addr-map-btn i { font-size:0.7rem; }
+        #addressInput { padding-right:110px; }
+        .leaflet-control-attribution { font-size:9px !important; }
+        .leaflet-bar a { color: var(--amber) !important; }
+        .leaflet-bar a:hover { background: rgba(200,134,74,0.1) !important; }
+        .leaflet-popup-content-wrapper { border-radius: 12px !important; font-family: 'DM Sans', sans-serif; }
+        .leaflet-popup-tip { background: white; }
+
+        /* Telegram sending state */
+        .sending-overlay { display:none; position:absolute; inset:0; background:rgba(245,237,224,0.85); border-radius:24px; align-items:center; justify-content:center; flex-direction:column; gap:12px; z-index:10; }
+        .sending-overlay.active { display:flex; }
+        .spinner { width:40px;height:40px;border:3px solid rgba(200,134,74,0.2);border-top-color:var(--amber);border-radius:50%;animation:spin 0.8s linear infinite; }
+        @keyframes spin { to{transform:rotate(360deg)} }
+
+        @media(max-width:992px){
+            .top-list{grid-template-columns:1fr 1fr}
+            .about-inner,.contact-inner{grid-template-columns:1fr;gap:40px}
+            .feature-grid{grid-template-columns:repeat(2,1fr)}
+        }
+
+        /* ── MOBILE LAYOUT ── */
+        @media(max-width:768px){
+            .mobile-btn{display:block}
+            nav{display:none;position:absolute;top:72px;left:0;right:0;
+                background:rgba(237,228,214,0.97);backdrop-filter:blur(20px);
+                padding:16px;flex-direction:column;align-items:center;
+                border-bottom:1px solid rgba(200,134,74,0.2);z-index:999}
+            nav.open{display:flex}
+
+            /* Hero: vertical stack, no overlap */
+            .hero{
+                flex-direction:column;
+                padding-top:36px;
+                padding-bottom:40px;
+                min-height:auto;
+                gap:0;
+                align-items:stretch;
+            }
+
+            /* 1️⃣ Text block — always on top */
+            .hero-left{
+                order:1;
+                width:100%;
+                max-width:100%;
+                position:relative;
+                z-index:3;
+                padding-bottom:24px;
+            }
+
+            /* 2️⃣ Image ring — below text, self-contained, NO overflow */
+            .hero-right{
+                background: radial-gradient(ellipse at center, rgba(200,134,74,0.13) 0%, rgba(232,176,122,0.07) 60%, transparent 100%);
+                order:2;
+                width:100%;
+                height:300px;
+                position:relative;
+                z-index:1;
+                overflow:hidden;
+                border-radius:28px;
+                margin-bottom:20px;
+            }
+            .hero-plate{
+                position:absolute;
+                width:220px; height:220px;
+                top:50%; left:50%;
+                transform:translate(-50%,-50%);
+                animation:float 6s ease-in-out infinite;
+                z-index:1;
+            }
+
+            /* Float cards — pinned inside hero-right box */
+            .food-float{
+                position:absolute;
+                min-width:0;
+                padding:8px 12px;
+                border-radius:16px;
+                gap:8px;
+                animation:none;
+                z-index:2;
+            }
+            .ff1{ top:12px; left:12px; }
+            .ff2{ bottom:12px; right:12px; }
+            .ff3{ display:none; }
+            .food-float-img{ width:36px; height:36px; border-radius:8px; }
+            .food-float-name{ font-size:0.75rem; }
+            .food-float-price{ font-size:0.7rem; }
+            .food-float-stars{ font-size:0.6rem; }
+
+            /* 3️⃣ Stats strip — below image */
+            .hero-stats{
+                order:3;
+                position:static;
+                transform:none;
+                left:auto;
+                width:100%;
+                border-radius:20px;
+                display:grid;
+                grid-template-columns:1fr 1fr;
+                gap:0;
+                padding:16px 8px;
+                white-space:normal;
+                margin-bottom:0;
+            }
+            .stat{ padding:10px 14px; }
+            .stat:nth-child(1){ border-right:1px solid rgba(200,134,74,0.2); border-bottom:1px solid rgba(200,134,74,0.2); }
+            .stat:nth-child(2){ border-bottom:1px solid rgba(200,134,74,0.2); }
+            .stat:nth-child(3){ border-right:1px solid rgba(200,134,74,0.2); }
+            .stat:not(:last-child){ border-right:none; }
+            .stat strong{ font-size:1.3rem; }
+
+            .top-list{grid-template-columns:1fr}
+            .footer-grid{grid-template-columns:1fr}
+        }
+
+        @media(max-width:576px){
+            .hero h1{ font-size:2.2rem; }
+            .hero-btns{ flex-direction:column; }
+            .btn-primary,.btn-outline{ width:100%; justify-content:center; }
+            .menu-grid{ grid-template-columns:1fr }
+            .hero-right{ height:260px; }
+            .hero-plate{ width:180px; height:180px; }
+        }
+    </style>
+    
+</head>
+<body>
+    <div class="bg-blob blob1"></div>
+    <div class="bg-blob blob2"></div>
+    <div class="bg-blob blob3"></div>
+
+    <header>
+        <div class="header-inner">
+            <div class="logo-wrap">
+                <div class="logo-circle">T</div>
+                <div class="logo-text">Tojmahal<small>Café &amp; Restaurant</small></div>
+            </div>
+            <nav id="mainNav">
+                <a href="#menu" class="nav-link active">Menyu</a>
+                <a href="#about" class="nav-link">Biz haqida</a>
+                <a href="#contact" class="nav-link">Aloqa</a>
+            </nav>
+            <button class="mobile-btn" id="mobileBtn"><i class="fas fa-bars"></i></button>
+        </div>
+    </header>
+
+    <section class="hero">
+        <div class="hero-left">
+            <div class="hero-tag">Andijon viloyati, O'zbekiston</div>
+            <h1>Barcha<br>Mazzalik Taomlar<br><em>Siz Uchun</em></h1>
+            <p class="hero-sub">Sharqning nozik ta'mi, G'arbning nafis muhiti — bir dasturxonda. Brunch, milliy taomlar va zamonaviy yevropa oshxonasi.</p>
+            <div class="hero-btns">
+                <a href="#menu" class="btn-primary"><i class="fas fa-utensils"></i> Food Menu</a>
+                <a href="#contact" class="btn-outline"><i class="fas fa-phone"></i> Book a Table</a>
+            </div>
+        </div>
+        <div class="hero-right">
+            <img class="hero-plate" src="https://images.unsplash.com/photo-1574484284002-952d92456975?w=500&h=500&fit=crop" alt="Taom">
+            <div class="food-float ff1">
+                <img class="food-float-img" src="https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=100&h=100&fit=crop" alt="">
+                <div class="food-float-info">
+                    <div class="food-float-stars">★★★★★</div>
+                    <div class="food-float-name">Osh</div>
+                    <div class="food-float-price">35,000 so'm</div>
+                </div>
+            </div>
+            <div class="food-float ff2">
+                <img class="food-float-img" src="https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445?w=100&h=100&fit=crop" alt="">
+                <div class="food-float-info">
+                    <div class="food-float-stars">★★★★☆</div>
+                    <div class="food-float-name">Lag'mon</div>
+                    <div class="food-float-price">28,000 so'm</div>
+                </div>
+            </div>
+            <div class="food-float ff3">
+                <img class="food-float-img" src="https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?w=100&h=100&fit=crop" alt="">
+                <div class="food-float-info">
+                    <div class="food-float-stars">★★★★★</div>
+                    <div class="food-float-name">Shashlik</div>
+                    <div class="food-float-price">42,000 so'm</div>
+                </div>
+            </div>
+        </div>
+        <div class="hero-stats">
+            <div class="stat"><strong>4.3</strong><span>Reyting</span></div>
+            <div class="stat"><strong>35+</strong><span>Sharhlar</span></div>
+            <div class="stat"><strong>24/7</strong><span>Ochiq</span></div>
+            <div class="stat"><strong>50–100K</strong><span>So'm / kishi</span></div>
+        </div>
+    </section>
+
+    <div class="feature-strip">
+        <div class="feature-grid">
+            <div class="feature-item"><div class="feature-icon"><i class="fas fa-mobile-alt"></i></div><h4>Online Booking</h4><p>Onlayn bron qilish</p></div>
+            <div class="feature-item"><div class="feature-icon"><i class="fas fa-concierge-bell"></i></div><h4>Catering</h4><p>Catering xizmati</p></div>
+            <div class="feature-item"><div class="feature-icon"><i class="fas fa-users"></i></div><h4>Membership</h4><p>A'zolik dasturi</p></div>
+            <div class="feature-item"><div class="feature-icon"><i class="fas fa-motorcycle"></i></div><h4>Delivery</h4><p>Yetkazib berish</p></div>
+        </div>
+    </div>
+
+    <section id="menu" class="section menu-section">
+        <span class="section-label">Bizning taklifimiz</span>
+        <h2 class="section-title">Top List · <em>Menyu Tanlovi</em></h2>
+        <div class="divider"><div class="divider-dot"></div></div>
+        <div class="top-list" id="topList"></div>
+        <div class="catalog-bar">
+            <select id="categoryFilter"><option value="all">Barcha kategoriyalar</option></select>
+            <select id="priceFilter">
+                <option value="all">Barcha narxlar</option>
+                <option value="0-25000">25,000 so'm gacha</option>
+                <option value="25000-50000">25,000 – 50,000 so'm</option>
+                <option value="50000-100000">50,000 – 100,000 so'm</option>
+                <option value="100000+">100,000+ so'm</option>
+            </select>
+            <input id="searchInput" placeholder="🔍  Taom qidirish..." />
+            <button class="btn-clear-sm" id="clearFilters"><i class="fas fa-times"></i> Tozalash</button>
+            <button class="cart-pill" id="cartBtn"><i class="fas fa-shopping-bag"></i> Savat (<span id="cartCount">0</span>)</button>
+        </div>
+        <div class="menu-grid" id="menuItems"></div>
+        <div class="load-more-wrap" id="loadMoreWrap" style="display:none">
+            <button class="btn-primary" id="loadMore"><i class="fas fa-arrow-down"></i> Yana ko'rish</button>
+        </div>
+    </section>
+
+    <section id="about" class="section about-section" style="background:rgba(200,134,74,0.04)">
+        <span class="section-label">Bizning hikoyamiz</span>
+        <h2 class="section-title">Nima uchun <em>Tojmahal?</em></h2>
+        <div class="divider"><div class="divider-dot"></div></div>
+        <div class="about-inner">
+            <div class="about-img-wrap">
+                <img src="https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=800&q=80" alt="Tojmahal Restoran">
+                <div class="about-img-badge"><strong>4.3⭐</strong><span>Reyting</span></div>
+            </div>
+            <div class="about-text-block">
+                <p>Tojmahal — Andijon viloyatidagi mashhur va ishonchli restoran. 35 ta sharh asosida reytingimiz 4.3 ⭐ bo'lib, har bir mehmonimiz yuksak xizmat sifatini his qiladi.</p>
+                <p>Bizning oshxonamizda O'zbekistonning boy milliy oshpazlik an'analari zamonaviy yevropa texnikasi bilan uyg'unlashadi. Brunch, milliy taomlar va maxsus menyu — barchasi bir joyda.</p>
+                <p>Biz <strong>24 soat, haftaning 7 kuni</strong> xizmat ko'rsatamiz. Narxlar <strong>50,000 – 100,000 so'm</strong> oralig'ida bo'lib, sifat va qulaylik kafolatlangan.</p>
+            </div>
+        </div>
+    </section>
+
+    <section id="contact" class="section contact-section">
+        <span class="section-label">Biz bilan</span>
+        <h2 class="section-title">Bog'lanish <em>Ma'lumotlari</em></h2>
+        <div class="divider"><div class="divider-dot"></div></div>
+        <div class="contact-inner">
+            <div class="contact-card">
+                <h3>Tojmahal Restoran</h3>
+                <ul class="contact-list">
+                    <li><div class="ci-icon"><i class="fas fa-map-marker-alt"></i></div><div class="ci-text">V7W3+69H, Paytug, Andijon viloyati, O'zbekiston</div></li>
+                    <li><div class="ci-icon"><i class="fas fa-phone"></i></div><div class="ci-text">+998 99 695 22 01 (kengaytma: 1418)</div></li>
+                    <li><div class="ci-icon"><i class="fas fa-clock"></i></div><div class="ci-text">24 soat, haftaning 7 kuni ochiq</div></li>
+                    <li><div class="ci-icon"><i class="fas fa-money-bill-wave"></i></div><div class="ci-text">50,000 – 100,000 so'm (1 kishi)</div></li>
+                    <li><div class="ci-icon"><i class="fas fa-star"></i></div><div class="ci-text">Reyting: 4.3 ⭐ · 35 ta sharh</div></li>
+                    <li><div class="ci-icon"><i class="fas fa-coffee"></i></div><div class="ci-text">Brunch · Milliy taomlar · Yevropa oshxonasi</div></li>
+                </ul>
+            </div>
+            <div class="map-wrap">
+                <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3009.5!2d72.3442!3d40.7821!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x38bc0a924dfe6279%3A0x26fbe0de3b3b6a8c!2sPaytug%2C%20Andijan%20Region%2C%20Uzbekistan!5e0!3m2!1suz!2s!4v1714000000000!5m2!1suz!2s" allowfullscreen loading="lazy"></iframe>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <div class="footer-inner">
+            <div class="footer-grid">
+                <div class="footer-block"><h4>Manzil</h4><p>V7W3+69H, Paytug<br>Andijon viloyati, O'zbekiston</p></div>
+                <div class="footer-block"><h4>Bog'lanish</h4><p>Tel: +998 99 695 22 01 (1418)<br>Ish vaqti: 24/7</p></div>
+                <div class="footer-block"><h4>Ijtimoiy tarmoqlar</h4>
+                    <div class="socials">
+                        <a href="#"><i class="fab fa-facebook-f"></i></a>
+                        <a href="#"><i class="fab fa-instagram"></i></a>
+                        <a href="#"><i class="fab fa-telegram"></i></a>
+                        <a href="#"><i class="fab fa-youtube"></i></a>
+                    </div>
+                </div>
+            </div>
+            <p class="copyright">© 2025 Tojmahal Café & Restaurant. Barcha huquqlar himoyalangan.</p>
+        </div>
+    </footer>
+
+    <!-- CART DRAWER -->
+    <div id="cartDrawer" class="cart-drawer">
+        <div class="cart-hd">
+            <h3>🛍 Savat</h3>
+            <button class="close-drawer" id="closeDrawer">&times;</button>
+        </div>
+        <div class="cart-body" id="cartBody"></div>
+        <div class="cart-ft">
+            <div class="cart-total">Jami: <span id="cartTotal">0 so'm</span></div>
+            <div class="cart-acts">
+                <button id="clearCartBtn" class="btn-outline" style="border-radius:12px;padding:10px 16px;font-size:0.78rem"><i class="fas fa-trash"></i> Tozalash</button>
+                <button id="checkoutBtn" class="btn-primary" style="flex:1;border-radius:12px"><i class="fas fa-shopping-bag"></i> Buyurtma</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PRODUCT DETAIL MODAL -->
+    <div id="productDetailModal" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-hd">
+                <h2 id="pd-title">Mahsulot</h2>
+                <span class="modal-close" data-close>&times;</span>
+            </div>
+            <div class="modal-bd">
+                <img id="pd-image" class="pd-img" src="" alt="">
+                <div id="pd-price" class="pd-price"></div>
+                <p id="pd-desc-text" style="color:rgba(28,18,8,0.6);font-size:0.95rem;line-height:1.7;margin-bottom:4px"></p>
+                <div class="pd-actions">
+                    <div class="qty-wrap">
+                        <button class="qty-btn minus">−</button>
+                        <input id="pd-qty" type="number" min="1" value="1" class="qty-input">
+                        <button class="qty-btn plus">+</button>
+                    </div>
+                    <button id="pd-add" class="btn-primary" style="border-radius:12px;flex:1"><i class="fas fa-cart-plus"></i> Savatga</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ORDER FORM MODAL -->
+    <div id="orderFormModal" class="modal-overlay">
+        <div class="modal-box sm" style="position:relative;">
+            <!-- Sending overlay -->
+            <div class="sending-overlay" id="sendingOverlay">
+                <div class="spinner"></div>
+                <p style="font-size:0.9rem;color:rgba(28,18,8,0.6)">Buyurtma yuborilmoqda...</p>
+            </div>
+            <div class="modal-hd">
+                <h2>Buyurtma berish</h2>
+                <span class="modal-close" data-close>&times;</span>
+            </div>
+            <div class="modal-bd">
+                <form id="orderForm" novalidate>
+                    <div class="form-row">
+                        <label>Ism va Familiya *</label>
+                        <input id="nameInput" required placeholder="Ismingizni kiriting">
+                        <div class="error-text" id="nameError"></div>
+                    </div>
+                    <div class="form-row">
+                        <label>Manzil *</label>
+                        <div class="addr-input-wrap">
+                            <input id="addressInput" required placeholder="Xaritadan tanlang yoki yozing...">
+                            <button type="button" class="addr-map-btn" id="openMapBtn">
+                                <i class="fas fa-map-marker-alt"></i> Xaritadan
+                            </button>
+                        </div>
+                        <div class="error-text" id="addressError"></div>
+                    </div>
+                    <div class="form-row">
+                        <label>Telefon raqam *</label>
+                        <input id="phoneInput" type="tel" required placeholder="+998XXXXXXXXX" minlength="13" maxlength="13">
+                        <div class="error-text" id="phoneError"></div>
+                    </div>
+                    <div class="form-row">
+                        <label>Izoh (ixtiyoriy)</label>
+                        <textarea id="noteInput" placeholder="Qo'shimcha izoh..."></textarea>
+                    </div>
+                    <div class="form-row">
+                        <button type="submit" class="btn-primary" style="width:100%;border-radius:12px;justify-content:center">
+                            <i class="fas fa-paper-plane"></i> Buyurtmani yuborish
+                        </button>
+                    </div>
+                    <div id="orderResult"></div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAP PICKER MODAL -->
+    <div id="mapPickerModal" class="map-modal-overlay">
+        <div class="map-modal-box">
+            <div class="map-modal-hd">
+                <h3><i class="fas fa-map-marked-alt" style="color:var(--amber);margin-right:8px"></i>Xaritadan manzil tanlang</h3>
+                <button class="modal-close" id="closeMapModal">&times;</button>
+            </div>
+            <div class="map-search-row">
+                <input class="map-search-input" id="mapSearchInput" placeholder="🔍  Manzil qidirish... (masalan: Andijon, Navruz ko'chasi)">
+                <button class="map-search-btn" id="mapSearchBtn"><i class="fas fa-search"></i> Qidirish</button>
+            </div>
+            <div id="mapContainer"></div>
+            <div class="map-hint"><i class="fas fa-hand-pointer"></i> Xaritada istalgan joyni bosing — marker o'sha yerga qo'yiladi &nbsp;|&nbsp; <i class="fas fa-map-marker-alt" style="color:var(--amber)"></i> Mening joylashuvim — o'ng tomondagi 📍 tugmasini bosing</div>
+            <div class="map-selected-info">
+                <i class="fas fa-map-marker-alt" style="color:var(--amber);font-size:1.1rem;flex-shrink:0"></i>
+                <div class="map-selected-addr" id="mapSelectedAddr">
+                    Hali tanlanmagan
+                    <span id="mapSelectedCoords"></span>
+                </div>
+                <button class="map-confirm-btn" id="mapConfirmBtn" disabled>
+                    <i class="fas fa-check"></i> Tasdiqlash
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+    <script>
+    const TG_TOKEN  = '8200903758:AAE2MVIVmka9jsE1N2uw2H7l4FpcylLbCWk';
+    const TG_CHAT   = '7763935109';
+    const TG_API    = `https://api.telegram.org/bot${TG_TOKEN}/sendMessage`;
+
+    async function sendToTelegram(orderData) {
+        const { name, address, phone, note, items, total, coords } = orderData;
+
+        // Format items list
+        const itemLines = items.map((item, i) =>
+            `  ${i + 1}. ${item.name} × ${item.qty} = ${(item.price * item.qty).toLocaleString()} so'm`
+        ).join('\n');
+
+        const now = new Date();
+        const dateStr = now.toLocaleString('uz-UZ', {
+            day: '2-digit', month: '2-digit', year: 'numeric',
+            hour: '2-digit', minute: '2-digit'
+        });
+
+        const message = 
+`🛎 <b>YANGI BUYURTMA!</b>
+━━━━━━━━━━━━━━━━━━
+👤 <b>Ism:</b> ${name}
+📞 <b>Telefon:</b> ${phone}
+📍 <b>Manzil:</b> ${address}${orderData.coords ? `\n🗺 <b>Xarita:</b> https://maps.google.com/?q=${orderData.coords.lat},${orderData.coords.lng}` : ''}
+${note ? `💬 <b>Izoh:</b> ${note}\n` : ''}━━━━━━━━━━━━━━━━━━
+🍽 <b>Buyurtma tarkibi:</b>
+${itemLines}
+━━━━━━━━━━━━━━━━━━
+💰 <b>Jami summa:</b> ${total.toLocaleString()} so'm
+🕐 <b>Vaqt:</b> ${dateStr}
+━━━━━━━━━━━━━━━━━━
+✅ Tojmahal Café &amp; Restaurant`;
+
+        const resp = await fetch(TG_API, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                chat_id: TG_CHAT,
+                text: message,
+                parse_mode: 'HTML'
+            })
+        });
+
+        if (!resp.ok) {
+            const err = await resp.json();
+            throw new Error(err.description || 'Telegram xatosi');
+        }
+        return await resp.json();
+    }
+
+    // ── DATA ──
+    const ITEMS = [
+        { id:1, name:"Palov (Osh)", cat:"Milliy taomlar", price:35000, badge:"Top", desc:"An'anaviy o'zbek pilaf, qo'y go'shti va sabzavotlar bilan tayyorlangan.", img:"https://images.unsplash.com/photo-1574484284002-952d92456975?w=400&h=300&fit=crop", rating:9.5 },
+        { id:2, name:"Lag'mon", cat:"Milliy taomlar", price:28000, badge:"Mashhur", desc:"Qo'lda tayyorlangan erishtali, go'shtli va sabzavotli milliy taom.", img:"https://images.unsplash.com/photo-1569718212165-3a8278d5f624?w=400&h=300&fit=crop", rating:9.2 },
+        { id:3, name:"Shashlik", cat:"Grill", price:42000, badge:"🔥 Hit", desc:"Yumshoq qo'y go'shtidan tayyorlangan, o'tin o'tida pishirilgan shashlik.", img:"https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=400&h=300&fit=crop", rating:9.0 },
+        { id:4, name:"Manty", cat:"Milliy taomlar", price:25000, badge:"", desc:"Juicy va mazali, qo'l bilan yopishtirilgan bug'da pishirilgan manty.", img:"https://images.unsplash.com/photo-1563245372-f21724e3856d?w=400&h=300&fit=crop", rating:8.8 },
+        { id:5, name:"Sho'rva", cat:"Sho'rvalar", price:22000, badge:"", desc:"Go'shtli va sabzavotli issiq milliy sho'rva.", img:"https://images.unsplash.com/photo-1547592180-85f173990554?w=400&h=300&fit=crop", rating:8.5 },
+        { id:6, name:"Brunch Seti", cat:"Brunch", price:75000, badge:"Yangi", desc:"Ertalabki maxsus set: tuxum, non, salat va ichimlik.", img:"https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=400&h=300&fit=crop", rating:8.7 },
+        { id:7, name:"Steak", cat:"Yevropa", price:120000, badge:"Premium", desc:"Tenderloin steak, qovurilgan sabzavot va sous bilan.", img:"https://images.unsplash.com/photo-1558030006-450675393462?w=400&h=300&fit=crop", rating:9.3 },
+        { id:8, name:"Pasta Carbonara", cat:"Yevropa", price:55000, badge:"", desc:"Italyan uslubida bekon va parmezan peyniri bilan pasta.", img:"https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?w=400&h=300&fit=crop", rating:8.6 },
+        { id:9, name:"Mastava", cat:"Sho'rvalar", price:20000, badge:"", desc:"Guruch va go'sht bilan tayyorlangan an'anaviy mastava.", img:"https://images.unsplash.com/photo-1617093727343-374698b1b08d?w=400&h=300&fit=crop", rating:8.3 },
+    ];
+
+    let cart = [];
+    let visibleCount = 6;
+    let filtered = [...ITEMS];
+
+    function init(){
+        populateCategories();
+        renderTop3();
+        renderMenu();
+        bindEvents();
+    }
+
+    function populateCategories(){
+        const sel = document.getElementById('categoryFilter');
+        const cats = [...new Set(ITEMS.map(i=>i.cat))];
+        cats.forEach(c=>{ const o=document.createElement('option'); o.value=c; o.textContent=c; sel.appendChild(o); });
+    }
+
+    function renderTop3(){
+        const top = [...ITEMS].sort((a,b)=>b.rating-a.rating).slice(0,3);
+        document.getElementById('topList').innerHTML = top.map(item=>`
+            <div class="top-card" onclick="openDetail(${item.id})">
+                <div class="top-card-img-wrap">
+                    <img src="${item.img}" alt="${item.name}">
+                    <div class="tc-rating"><i class="fas fa-star"></i> ${item.rating}</div>
+                </div>
+                <div class="tc-category">${item.cat}</div>
+                <div class="tc-name">${item.name}</div>
+                <div class="tc-desc">${item.desc}</div>
+                <div class="tc-bottom">
+                    <div class="tc-price">${item.price.toLocaleString()} so'm</div>
+                    <button class="add-btn" onclick="event.stopPropagation();addToCart(${item.id},1)">+</button>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function applyFilters(){
+        const cat = document.getElementById('categoryFilter').value;
+        const pr  = document.getElementById('priceFilter').value;
+        const q   = document.getElementById('searchInput').value.toLowerCase();
+        filtered = ITEMS.filter(i=>{
+            const catOk = cat==='all'||i.cat===cat;
+            const [mn,mx] = pr==='all'?[0,Infinity]:pr.endsWith('+')?[100000,Infinity]:pr.split('-').map(Number);
+            const prOk = i.price>=mn && i.price<=mx;
+            const qOk  = i.name.toLowerCase().includes(q)||i.desc.toLowerCase().includes(q);
+            return catOk&&prOk&&qOk;
+        });
+        visibleCount = 6;
+        renderMenu();
+    }
+
+    function renderMenu(){
+        const cont = document.getElementById('menuItems');
+        const wrap = document.getElementById('loadMoreWrap');
+        const show = filtered.slice(0, visibleCount);
+        if(!show.length){
+            cont.innerHTML='<div style="grid-column:1/-1;text-align:center;padding:4rem;color:rgba(28,18,8,0.4)"><i class="fas fa-search" style="font-size:2rem;margin-bottom:1rem;display:block;color:var(--amber);opacity:0.5"></i><h3 style="font-family:Playfair Display,serif">Hech narsa topilmadi</h3></div>';
+            wrap.style.display='none'; return;
+        }
+        cont.innerHTML = show.map(item=>`
+            <div class="menu-card" onclick="openDetail(${item.id})">
+                <img class="mc-img" src="${item.img}" alt="${item.name}">
+                <div class="mc-body">
+                    <div class="mc-cat">${item.cat}${item.badge?` · <span style="color:var(--amber-dk)">${item.badge}</span>`:''}</div>
+                    <div class="mc-name">${item.name}</div>
+                    <div class="mc-desc">${item.desc}</div>
+                    <div class="mc-bottom">
+                        <div class="mc-price">${item.price.toLocaleString()} so'm</div>
+                        <button class="mc-add" onclick="event.stopPropagation();addToCart(${item.id},1)">+</button>
+                    </div>
+                </div>
+            </div>
+        `).join('');
+        wrap.style.display = filtered.length>visibleCount?'block':'none';
+    }
+
+    // ── CART ──
+    function addToCart(id, qty){
+        const item = ITEMS.find(i=>i.id===id);
+        const ex = cart.find(c=>c.id===id);
+        if(ex) ex.qty+=qty; else cart.push({...item,qty});
+        updateCartUI();
+        document.getElementById('cartDrawer').classList.add('active');
+    }
+    function removeFromCart(id){ cart=cart.filter(c=>c.id!==id); updateCartUI(); }
+    function updateQty(id,val){ const c=cart.find(x=>x.id===id); if(c){c.qty=Math.max(1,val);updateCartUI();} }
+    function clearCart(){ cart=[]; updateCartUI(); }
+
+    function updateCartUI(){
+        const total = cart.reduce((s,c)=>s+c.price*c.qty,0);
+        document.getElementById('cartCount').textContent = cart.reduce((s,c)=>s+c.qty,0);
+        document.getElementById('cartTotal').textContent = total.toLocaleString()+' so\'m';
+        const body = document.getElementById('cartBody');
+        if(!cart.length){
+            body.innerHTML='<div class="empty-cart"><i class="fas fa-shopping-bag"></i><h3>Savat bo\'sh</h3><p>Mahsulot qo\'shing</p></div>';
+            return;
+        }
+        body.innerHTML = cart.map(c=>`
+            <div class="cart-item">
+                <img src="${c.img}" alt="${c.name}">
+                <div class="ci-body">
+                    <div class="ci-title">${c.name}</div>
+                    <div class="ci-price">${(c.price*c.qty).toLocaleString()} so'm</div>
+                    <div class="ci-controls">
+                        <input class="ci-qty" type="number" min="1" value="${c.qty}" onchange="updateQty(${c.id},+this.value)">
+                        <button class="ci-remove" onclick="removeFromCart(${c.id})"><i class="fas fa-trash"></i></button>
+                    </div>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    // ── DETAIL MODAL ──
+    function openDetail(id){
+        const item=ITEMS.find(i=>i.id===id);
+        document.getElementById('pd-title').textContent=item.name;
+        document.getElementById('pd-image').src=item.img;
+        document.getElementById('pd-price').textContent=item.price.toLocaleString()+' so\'m';
+        document.getElementById('pd-desc-text').textContent=item.desc;
+        document.getElementById('pd-qty').value=1;
+        document.getElementById('pd-add').onclick=()=>{ addToCart(id,+document.getElementById('pd-qty').value); closeModal('productDetailModal'); };
+        openModal('productDetailModal');
+    }
+
+    function openModal(id){ document.getElementById(id).classList.add('active'); }
+    function closeModal(id){ document.getElementById(id).classList.remove('active'); }
+
+    // ── BIND EVENTS ──
+    function bindEvents(){
+        document.getElementById('categoryFilter').addEventListener('change',applyFilters);
+        document.getElementById('priceFilter').addEventListener('change',applyFilters);
+        document.getElementById('searchInput').addEventListener('input',applyFilters);
+        document.getElementById('clearFilters').addEventListener('click',()=>{
+            document.getElementById('categoryFilter').value='all';
+            document.getElementById('priceFilter').value='all';
+            document.getElementById('searchInput').value='';
+            applyFilters();
+        });
+        document.getElementById('cartBtn').addEventListener('click',()=>document.getElementById('cartDrawer').classList.add('active'));
+        document.getElementById('closeDrawer').addEventListener('click',()=>document.getElementById('cartDrawer').classList.remove('active'));
+        document.getElementById('clearCartBtn').addEventListener('click',clearCart);
+        document.getElementById('loadMore').addEventListener('click',()=>{ visibleCount+=6; renderMenu(); });
+        document.getElementById('checkoutBtn').addEventListener('click',()=>{ if(!cart.length)return; openModal('orderFormModal'); });
+        document.querySelectorAll('[data-close]').forEach(el=>el.addEventListener('click',()=>{
+            document.querySelectorAll('.modal-overlay').forEach(m=>m.classList.remove('active'));
+        }));
+        document.querySelectorAll('.modal-overlay').forEach(el=>el.addEventListener('click',e=>{
+            if(e.target===el) el.classList.remove('active');
+        }));
+        document.querySelector('.qty-btn.minus').addEventListener('click',()=>{ const i=document.getElementById('pd-qty'); i.value=Math.max(1,+i.value-1); });
+        document.querySelector('.qty-btn.plus').addEventListener('click',()=>{ const i=document.getElementById('pd-qty'); i.value=+i.value+1; });
+        document.getElementById('mobileBtn').addEventListener('click',()=>document.getElementById('mainNav').classList.toggle('open'));
+
+        // ── ORDER FORM with Telegram ──
+        document.getElementById('orderForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const name    = document.getElementById('nameInput').value.trim();
+            const address = document.getElementById('addressInput').value.trim();
+            const phone   = document.getElementById('phoneInput').value.trim();
+            const note    = document.getElementById('noteInput').value.trim();
+
+            // Validate
+            let ok = true;
+            document.getElementById('nameError').textContent    = name ? '' : 'Ism kiritilmadi';
+            document.getElementById('addressError').textContent = address ? '' : 'Manzil kiritilmadi';
+            document.getElementById('phoneError').textContent   = phone.match(/^\+998\d{9}$/) ? '' : 'Noto\'g\'ri raqam (+998XXXXXXXXX)';
+            if (!name || !address || !phone.match(/^\+998\d{9}$/)) return;
+
+            const total = cart.reduce((s,c) => s + c.price * c.qty, 0);
+
+            // Show sending overlay
+            const overlay = document.getElementById('sendingOverlay');
+            overlay.classList.add('active');
+
+            try {
+                await sendToTelegram({ name, address, phone, note, items: cart, total, coords: selectedCoords });
+
+                overlay.classList.remove('active');
+                document.getElementById('orderResult').innerHTML = `
+                    <div class="order-confirm">
+                        <i class="fas fa-check-circle"></i>
+                        <h3>Buyurtma qabul qilindi! 🎉</h3>
+                        <p>Tez orada siz bilan bog'lanamiz.</p>
+                    </div>`;
+
+                clearCart();
+                document.getElementById('orderForm').reset();
+                setTimeout(() => closeModal('orderFormModal'), 3000);
+
+            } catch (err) {
+                overlay.classList.remove('active');
+                document.getElementById('orderResult').innerHTML = `
+                    <div style="padding:12px;background:rgba(192,57,43,0.1);border:1px solid rgba(192,57,43,0.3);border-radius:12px;margin-top:14px;text-align:center">
+                        <i class="fas fa-exclamation-triangle" style="color:#c0392b;margin-bottom:6px;display:block"></i>
+                        <p style="color:#c0392b;font-size:0.85rem">Xatolik yuz berdi. Iltimos qayta urinib ko'ring.</p>
+                    </div>`;
+            }
+        });
+    }
+
+    // ── MAP PICKER ──
+    let mapInstance = null;
+    let mapMarker   = null;
+    let selectedCoords = null;
+    let selectedAddress = '';
+
+    function initMap() {
+        if (mapInstance) return; // already initialized
+
+        // Center on Paytug, Andijon, Uzbekistan (restaurant location)
+        mapInstance = L.map('mapContainer', {
+            zoomControl: true,
+            attributionControl: true
+        }).setView([40.7821, 72.3442], 13);
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© <a href="https://openstreetmap.org">OpenStreetMap</a>',
+            maxZoom: 19
+        }).addTo(mapInstance);
+
+        // Restaurant marker
+        const restaurantIcon = L.divIcon({
+            html: `<div style="
+                width:36px;height:36px;
+                background:linear-gradient(135deg,#1C1208,#3D2A10);
+                border-radius:50% 50% 50% 0;
+                transform:rotate(-45deg);
+                border:3px solid #C8864A;
+                box-shadow:0 4px 16px rgba(28,18,8,0.5);
+                display:flex;align-items:center;justify-content:center;
+            "><span style="transform:rotate(45deg);font-size:14px;">🍽</span></div>`,
+            className: '',
+            iconSize: [36, 36],
+            iconAnchor: [18, 36],
+            popupAnchor: [0, -38]
+        });
+        L.marker([40.7821, 72.3442], { icon: restaurantIcon })
+            .addTo(mapInstance)
+            .bindPopup('<b style="font-family:serif">🏛 Tojmahal Restoran</b><br><small>Paytug, Andijon viloyati</small>')
+            .openPopup();
+
+        // Geolocation button
+        const geoBtn = L.control({ position: 'topright' });
+        geoBtn.onAdd = function() {
+            const div = L.DomUtil.create('div', 'leaflet-bar leaflet-control');
+            div.innerHTML = `<a href="#" id="geoLocBtn" title="Mening joylashuvim" style="
+                display:flex;align-items:center;justify-content:center;
+                width:34px;height:34px;background:white;font-size:16px;
+                text-decoration:none;color:#C8864A;border-radius:4px;
+                box-shadow:0 2px 8px rgba(0,0,0,0.2);" onclick="return false;">📍</a>`;
+            L.DomEvent.on(div.querySelector('#geoLocBtn'), 'click', L.DomEvent.stopPropagation);
+            L.DomEvent.on(div.querySelector('#geoLocBtn'), 'click', function(e) {
+                e.preventDefault();
+                getUserLocation();
+            });
+            return div;
+        };
+        geoBtn.addTo(mapInstance);
+
+        // Custom amber marker icon
+        const amberIcon = L.divIcon({
+            html: `<div style="
+                width:32px;height:32px;
+                background:linear-gradient(135deg,#C8864A,#E8B07A);
+                border-radius:50% 50% 50% 0;
+                transform:rotate(-45deg);
+                border:3px solid #fff;
+                box-shadow:0 4px 16px rgba(200,134,74,0.6);
+            "></div>`,
+            className: '',
+            iconSize: [32, 32],
+            iconAnchor: [16, 32],
+            popupAnchor: [0, -34]
+        });
+
+        mapInstance.on('click', async (e) => {
+            const { lat, lng } = e.latlng;
+            placeMarker(lat, lng, amberIcon);
+            await reverseGeocode(lat, lng);
+        });
+    }
+
+    function placeMarker(lat, lng, icon) {
+        if (mapMarker) mapMarker.remove();
+        mapMarker = L.marker([lat, lng], { icon: icon || L.Icon.Default.prototype }).addTo(mapInstance);
+        selectedCoords = { lat: lat.toFixed(6), lng: lng.toFixed(6) };
+        document.getElementById('mapSelectedCoords').textContent = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+        document.getElementById('mapConfirmBtn').disabled = false;
+    }
+
+    async function reverseGeocode(lat, lng) {
+        document.getElementById('mapSelectedAddr').childNodes[0].textContent = 'Aniqlanmoqda...';
+        try {
+            const r = await fetch(
+                `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&accept-language=uz,ru`,
+                { headers: { 'Accept-Language': 'uz,ru' } }
+            );
+            const data = await r.json();
+            const addr = data.display_name || `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+            selectedAddress = addr;
+            document.getElementById('mapSelectedAddr').childNodes[0].textContent = addr.length > 60 ? addr.slice(0,60)+'…' : addr;
+        } catch {
+            selectedAddress = `${lat}, ${lng}`;
+            document.getElementById('mapSelectedAddr').childNodes[0].textContent = selectedAddress;
+        }
+    }
+
+    function getAmberIcon() {
+        return L.divIcon({
+            html: `<div style="width:32px;height:32px;background:linear-gradient(135deg,#C8864A,#E8B07A);border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:3px solid #fff;box-shadow:0 4px 16px rgba(200,134,74,0.6);"></div>`,
+            className:'',iconSize:[32,32],iconAnchor:[16,32]
+        });
+    }
+
+    function getUserLocation() {
+        if (!navigator.geolocation) {
+            alert('Brauzeringiz geolokatsiyani qo\'llab-quvvatlamaydi.');
+            return;
+        }
+        const btn = document.getElementById('geoLocBtn');
+        if (btn) btn.textContent = '⏳';
+        navigator.geolocation.getCurrentPosition(
+            async (pos) => {
+                const lat = pos.coords.latitude;
+                const lng = pos.coords.longitude;
+                mapInstance.setView([lat, lng], 16);
+                placeMarker(lat, lng, getAmberIcon());
+                await reverseGeocode(lat, lng);
+                if (btn) btn.textContent = '📍';
+            },
+            (err) => {
+                if (btn) btn.textContent = '📍';
+                alert('Joylashuvni aniqlab bo\'lmadi. Ruxsat bering yoki xaritada bosing.');
+            },
+            { enableHighAccuracy: true, timeout: 8000 }
+        );
+    }
+
+    async function searchOnMap(query) {
+        if (!query.trim()) return;
+        try {
+            const r = await fetch(
+                `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query + ', O\'zbekiston')}&limit=1`
+            );
+            const results = await r.json();
+            if (results.length) {
+                const { lat, lon, display_name } = results[0];
+                mapInstance.setView([lat, lon], 16);
+                placeMarker(parseFloat(lat), parseFloat(lon), getAmberIcon());
+                selectedAddress = display_name;
+                document.getElementById('mapSelectedAddr').childNodes[0].textContent =
+                    display_name.length > 60 ? display_name.slice(0,60)+'…' : display_name;
+            } else {
+                alert('Manzil topilmadi. Boshqacha yozib ko\'ring.');
+            }
+        } catch {
+            alert('Qidiruvda xatolik. Internet aloqasini tekshiring.');
+        }
+    }
+
+    function openMapPicker() {
+        document.getElementById('mapPickerModal').classList.add('active');
+        // Initialize map after modal is visible
+        setTimeout(() => {
+            initMap();
+            mapInstance.invalidateSize();
+        }, 200);
+    }
+
+    function closeMapPicker() {
+        document.getElementById('mapPickerModal').classList.remove('active');
+    }
+
+    function confirmMapSelection() {
+        if (!selectedCoords) return;
+        document.getElementById('addressInput').value = selectedAddress;
+        closeMapPicker();
+    }
+
+    init();
+
+    // ── MAP EVENTS ──
+    document.getElementById('openMapBtn').addEventListener('click', openMapPicker);
+    document.getElementById('closeMapModal').addEventListener('click', closeMapPicker);
+    document.getElementById('mapPickerModal').addEventListener('click', (e) => {
+        if (e.target === document.getElementById('mapPickerModal')) closeMapPicker();
+    });
+    document.getElementById('mapConfirmBtn').addEventListener('click', confirmMapSelection);
+    document.getElementById('mapSearchBtn').addEventListener('click', () => {
+        searchOnMap(document.getElementById('mapSearchInput').value);
+    });
+    document.getElementById('mapSearchInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') searchOnMap(document.getElementById('mapSearchInput').value);
+    });
+    </script>
+    <script>
+        // F12 / DevTools ochilishini aniqlash
+        setInterval(() => {
+          const before = new Date();
+          debugger;
+          if (new Date() - before > 100) {
+            document.body.innerHTML = ""; // yoki redirect
+          }
+        }, 1000);
+      
+        // Right-click o'chirish
+        document.addEventListener("contextmenu", e => e.preventDefault());
+      
+        // Ctrl+U, Ctrl+S, F12 bloklash
+        document.addEventListener("keydown", e => {
+          if (
+            e.key === "F12" ||
+            (e.ctrlKey && ["u","s","i","j"].includes(e.key.toLowerCase()))
+          ) e.preventDefault();
+        });
+      </script>
+</body>
+</html>
